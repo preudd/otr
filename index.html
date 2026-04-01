@@ -1,0 +1,2600 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <title>ACCESS DENIED // SECURITY GATE</title>
+    <style>
+      /* ─── База ─────────────────────────────────────────── */
+      :root {
+        --hack-fg: #00ff66;
+        --hack-dim: rgba(0, 255, 102, 0.45);
+        --hack-bg: #030805;
+        --hack-alert: #ff3366;
+        --card-radius: 22px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Courier New", Courier, "Lucida Console", monospace;
+        background: var(--hack-bg);
+        color: var(--hack-fg);
+        min-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      /* Матрица на фоне (canvas) */
+      #matrix {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0.4;
+        mix-blend-mode: screen;
+      }
+
+      body.mode-party #matrix {
+        opacity: 0.08;
+      }
+
+      /* Универсальное скрытие блоков внутри сцен (не путать с .screen.hidden) */
+      .is-off {
+        display: none !important;
+      }
+
+      /* Общий контейнер оверлеев */
+      .screen {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 16px 32px;
+        min-height: 100dvh;
+        transition: opacity 0.35s ease, visibility 0.35s ease,
+          transform 0.35s ease;
+      }
+
+      .screen.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: scale(0.98);
+      }
+
+      .screen.active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: scale(1);
+        z-index: 50;
+      }
+
+      /* Открытка поверх всего после «взлома» */
+      .screen--party.active {
+        z-index: 60;
+      }
+
+      .screen--glitchflash.active {
+        animation: screen-glitch 0.28s ease-out 2;
+      }
+
+      /* Хакерская подложка оверлея */
+      .screen--hack {
+        background: radial-gradient(
+            ellipse 80% 60% at 50% 0%,
+            rgba(0, 255, 102, 0.08),
+            transparent 55%
+          ),
+          rgba(3, 8, 5, 0.92);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+
+      .panel {
+        width: 100%;
+        max-width: 400px;
+        border: 1px solid var(--hack-dim);
+        border-radius: 12px;
+        padding: 20px 18px;
+        background: rgba(0, 20, 10, 0.75);
+        box-shadow: 0 0 30px rgba(0, 255, 102, 0.12),
+          inset 0 0 60px rgba(0, 0, 0, 0.5);
+      }
+
+      #s3 .panel + .panel {
+        margin-top: 14px;
+      }
+
+      .title-block {
+        text-align: center;
+        margin-bottom: 14px;
+      }
+
+      .glitch {
+        position: relative;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.25;
+        animation: glitch-skew 3.5s infinite linear alternate-reverse;
+      }
+
+      .glitch::before,
+      .glitch::after {
+        content: attr(data-text);
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        overflow: hidden;
+        clip-path: inset(0 0 0 0);
+      }
+
+      .glitch::before {
+        color: #ff3366;
+        animation: glitch-1 2s infinite linear alternate-reverse;
+        opacity: 0.85;
+      }
+
+      .glitch::after {
+        color: #00ffff;
+        animation: glitch-2 2.3s infinite linear alternate-reverse;
+        opacity: 0.75;
+      }
+
+      .subtitle {
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--hack-dim);
+        text-align: center;
+        margin-top: 10px;
+      }
+
+      .cursor-blink::after {
+        content: "█";
+        animation: blink 0.9s step-end infinite;
+        color: var(--hack-fg);
+        margin-left: 2px;
+      }
+
+      .btn-hack {
+        appearance: none;
+        width: 100%;
+        max-width: 400px;
+        margin-top: 18px;
+        padding: 16px 18px;
+        min-height: 52px;
+        font-family: inherit;
+        font-size: 17px;
+        font-weight: 700;
+        color: #001a0d;
+        background: linear-gradient(180deg, #00ff88, #00cc55);
+        border: 2px solid var(--hack-fg);
+        border-radius: 10px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        box-shadow: 0 0 20px rgba(0, 255, 102, 0.35);
+      }
+
+      .btn-hack:active {
+        transform: scale(0.97);
+      }
+
+      /* ─── Новые шаги перед открыткой (имя / поймай кнопку / фейк-отказ) ─── */
+      .panel--soft h2 {
+        font-size: clamp(18px, 5vw, 22px);
+        text-align: center;
+        margin-bottom: 10px;
+      }
+
+      .input-hack {
+        width: 100%;
+        margin-top: 14px;
+        padding: 16px 14px;
+        min-height: 52px;
+        font-family: inherit;
+        font-size: 18px;
+        color: var(--hack-fg);
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid var(--hack-dim);
+        border-radius: 10px;
+        outline: none;
+      }
+
+      .input-hack::placeholder {
+        color: rgba(0, 255, 102, 0.35);
+      }
+
+      .input-hack:focus {
+        border-color: var(--hack-fg);
+        box-shadow: 0 0 0 2px rgba(0, 255, 102, 0.2);
+      }
+
+      .catch-layout {
+        width: 100%;
+        max-width: 400px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .catch-stage {
+        position: relative;
+        flex: 1;
+        min-height: 220px;
+        border: 1px dashed var(--hack-dim);
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      .btn-catch {
+        position: absolute;
+        left: 20%;
+        top: 38%;
+        padding: 14px 20px;
+        min-height: 52px;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #001a0d;
+        background: linear-gradient(180deg, #7dffce, #00cc55);
+        border: 2px solid var(--hack-fg);
+        border-radius: 12px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        box-shadow: 0 6px 18px rgba(0, 255, 102, 0.25);
+        transition: left 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
+          top 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
+          transform 0.2s ease;
+      }
+
+      .btn-catch.caught-ready {
+        animation: catch-glow 1.2s ease-in-out infinite;
+      }
+
+      .btn-catch:active {
+        animation: catch-spring 0.45s ease;
+      }
+
+      .catch-status {
+        font-size: 14px;
+        text-align: center;
+        color: var(--hack-dim);
+        min-height: 40px;
+        line-height: 1.35;
+      }
+
+      @keyframes catch-spring {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(0.92) rotate(-2deg);
+        }
+        70% {
+          transform: scale(1.06) rotate(1deg);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes catch-glow {
+        0%,
+        100% {
+          box-shadow: 0 6px 18px rgba(0, 255, 102, 0.25);
+        }
+        50% {
+          box-shadow: 0 0 26px rgba(0, 255, 102, 0.65);
+        }
+      }
+
+      .screen--deny {
+        background: radial-gradient(
+            ellipse at 50% 20%,
+            rgba(255, 51, 102, 0.25),
+            transparent 55%
+          ),
+          #120205;
+        color: #ff3366;
+      }
+
+      .screen--deny .panel--deny {
+        border-color: rgba(255, 51, 102, 0.55);
+        background: rgba(40, 0, 10, 0.88);
+        box-shadow: 0 0 40px rgba(255, 51, 102, 0.22);
+      }
+
+      .deny-title {
+        font-size: clamp(17px, 5vw, 22px);
+        font-weight: 800;
+        text-align: center;
+        line-height: 1.3;
+        min-height: 3.2em;
+      }
+
+      .deny-title--jk {
+        color: #fff6bf !important;
+      }
+
+      .party-headline {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.55s ease, transform 0.55s ease;
+      }
+
+      .party-headline.is-revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .party-caption {
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 0.55s ease 0.12s, transform 0.55s ease 0.12s;
+      }
+
+      .party-caption.is-revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Мини-игра: колонка на всю высоту экрана */
+      .screen--stack {
+        align-items: stretch;
+        justify-content: flex-start;
+        padding-top: 24px;
+      }
+
+      .screen--stack .catch-layout {
+        margin: 0 auto;
+      }
+
+      /* Экран 2 — зона кнопок */
+      .quiz-hint {
+        font-size: 14px;
+        line-height: 1.5;
+        margin-bottom: 12px;
+        min-height: 44px;
+      }
+
+      .quiz-question {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 16px;
+        color: var(--hack-fg);
+      }
+
+      .runaway-zone {
+        position: relative;
+        width: 100%;
+        min-height: 220px;
+        border: 1px dashed var(--hack-dim);
+        border-radius: 10px;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.35);
+      }
+
+      .run-btn {
+        position: absolute;
+        padding: 12px 14px;
+        min-height: 48px;
+        min-width: 120px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--hack-fg);
+        background: rgba(0, 40, 20, 0.9);
+        border: 1px solid var(--hack-dim);
+        border-radius: 8px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: none;
+        user-select: none;
+        transition: box-shadow 0.15s;
+      }
+
+      .run-btn:active {
+        box-shadow: 0 0 12px rgba(0, 255, 102, 0.4);
+      }
+
+      .suspicious-line {
+        font-size: 13px;
+        color: var(--hack-alert);
+        min-height: 22px;
+        margin-top: 12px;
+        text-align: center;
+        animation: flicker 0.15s infinite;
+        animation-play-state: paused;
+      }
+
+      .suspicious-line.show {
+        animation-play-state: running;
+      }
+
+      /* Экран 3 — взлом */
+      .hack-burst {
+        text-align: center;
+      }
+
+      .hack-burst .line {
+        display: block;
+        margin: 8px 0;
+        font-size: clamp(16px, 4.5vw, 20px);
+        font-weight: 700;
+      }
+
+      .hack-burst .line--err {
+        color: var(--hack-alert);
+        animation: violently-blink 0.12s infinite;
+      }
+
+      .hack-burst .line--ok {
+        color: var(--hack-fg);
+        animation: glitch-skew 1.2s infinite;
+      }
+
+      .load-wrap {
+        margin-top: 20px;
+        width: 100%;
+      }
+
+      .load-label {
+        font-size: 12px;
+        color: var(--hack-dim);
+        margin-bottom: 6px;
+      }
+
+      .load-bar {
+        height: 14px;
+        border: 1px solid var(--hack-dim);
+        border-radius: 4px;
+        overflow: hidden;
+        background: #000;
+      }
+
+      .load-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--hack-alert), var(--hack-fg));
+        transition: width 0.15s ease-out;
+      }
+
+      .load-fill.snap {
+        transition: width 0.08s cubic-bezier(0.9, 0, 0.1, 1);
+      }
+
+      /* Экран 4 — открытка (весёлый режим) */
+      body.mode-party {
+        background: linear-gradient(165deg, #ff006e, #8338ec, #ffbe0b);
+      }
+
+      .screen--party {
+        position: relative;
+        z-index: 20;
+        background: transparent;
+        align-items: stretch;
+      }
+
+      .screen--party .party-inner {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+      }
+
+      .party-card {
+        background: rgba(255, 255, 255, 0.95);
+        color: #1a0a2e;
+        border-radius: var(--card-radius);
+        padding: 22px 18px 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        animation: party-in 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          sans-serif;
+      }
+
+      .party-card h1 {
+        font-size: clamp(24px, 7vw, 32px);
+        line-height: 1.15;
+        text-align: center;
+        margin-bottom: 14px;
+      }
+
+      .party-card .photo {
+        width: 100%;
+        border-radius: 16px;
+        display: block;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+      }
+
+      /* Блок фото + «починка штанов» */
+      .party-photo-frame {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .party-photo-frame.repair-flash {
+        animation: repair-photo-flash 0.5s ease-out;
+      }
+
+      @keyframes repair-photo-flash {
+        0%,
+        100% {
+          filter: brightness(1);
+        }
+        35% {
+          filter: brightness(1.45) contrast(1.05);
+        }
+      }
+
+      .party-photo-text {
+        margin-top: 12px;
+        font-size: 16px;
+        line-height: 1.45;
+        text-align: center;
+        color: #1a0a2e;
+      }
+
+      .fix-pants-btn {
+        appearance: none;
+        width: 100%;
+        margin-top: 12px;
+        padding: 15px 14px;
+        min-height: 52px;
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.2;
+        text-align: center;
+        color: #fff;
+        background: linear-gradient(135deg, #2d0a52, #5c1a6e);
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        box-shadow: 0 6px 18px rgba(45, 10, 82, 0.35);
+      }
+
+      .fix-pants-btn:active {
+        transform: scale(0.98);
+      }
+
+      .fix-pants-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* Системный overlay починки (поверх фото) */
+      .repair-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 16px;
+        background: rgba(2, 8, 4, 0.82);
+        font-family: "Courier New", Courier, monospace;
+        color: #00ff88;
+        text-align: center;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .repair-overlay.is-open {
+        display: flex;
+      }
+
+      .repair-line {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.4;
+        letter-spacing: 0.02em;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+        color: #fff;
+        text-shadow: 0 0 12px rgba(0, 255, 136, 0.4);
+      }
+
+      .repair-line.repair-line--visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .repair-line--success {
+        color: #00ff88;
+        font-size: 15px;
+      }
+
+      .party-card .caption {
+        margin-top: 14px;
+        font-size: 16px;
+        line-height: 1.45;
+        text-align: center;
+      }
+
+      /* «Прятки Адели» (после починки штанов) — весь экран, не только колонка открытки */
+      .adele-peek {
+        position: fixed;
+        width: 52px;
+        height: 52px;
+        object-fit: cover;
+        border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        border: 2px solid rgba(255, 255, 255, 0.95);
+        z-index: 55;
+        cursor: pointer;
+        display: none;
+        opacity: 0;
+        transform: scale(0.88);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        pointer-events: none;
+      }
+
+      .adele-peek.is-on {
+        display: block;
+        pointer-events: auto;
+      }
+
+      .adele-peek.is-fade-in {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      .adele-msg {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: 50%;
+        z-index: 85;
+        max-width: min(92vw, 380px);
+        padding: 12px 16px;
+        font-family: "Courier New", Courier, monospace;
+        font-size: clamp(14px, 3.9vw, 16px);
+        font-weight: 700;
+        line-height: 1.35;
+        color: #fff;
+        background: rgba(12, 4, 28, 0.93);
+        border: 1px solid rgba(0, 255, 136, 0.4);
+        border-radius: 12px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateX(-50%) translateY(-10px);
+        pointer-events: none;
+        transition: opacity 0.35s ease, transform 0.35s ease,
+          visibility 0.35s ease;
+      }
+
+      .adele-msg.is-show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Мини-игра «Поймай себя» — на всю высоту экрана (мобильные) */
+      .catch-self-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 88;
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: max(10px, env(safe-area-inset-top)) 12px
+          max(14px, env(safe-area-inset-bottom));
+        background: rgba(18, 6, 40, 0.88);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        transition: opacity 0.35s ease;
+        box-sizing: border-box;
+      }
+
+      .catch-self-overlay.is-open {
+        display: flex;
+      }
+
+      .catch-self-panel {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-height: 0;
+        width: 100%;
+        max-width: none;
+      }
+
+      .catch-self-header {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+      }
+
+      .catch-self-title {
+        margin: 0;
+        font-size: clamp(18px, 5vw, 22px);
+        font-weight: 900;
+        text-align: center;
+        color: #fff;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+
+      .catch-self-hits {
+        margin: 4px 0 0;
+        font-size: 15px;
+        font-weight: 800;
+        color: #ffe066;
+        font-family: "Courier New", Courier, monospace;
+      }
+
+      .catch-self-stage {
+        position: relative;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+        border-radius: 14px;
+        border: 2px dashed rgba(255, 255, 255, 0.28);
+        background: rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      #adeleGame {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        border: 2px solid #fff;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        transition: transform 0.15s ease;
+      }
+
+      #adeleGame:active {
+        transform: scale(0.92);
+      }
+
+      /* Экран награды (после 10 попаданий) */
+      .award-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 92;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 16px;
+        background: linear-gradient(
+          165deg,
+          rgba(20, 8, 45, 0.96),
+          rgba(80, 20, 90, 0.94)
+        );
+        overflow-y: auto;
+        transition: opacity 0.4s ease;
+      }
+
+      .award-screen.is-open {
+        display: flex;
+      }
+
+      .award-inner {
+        width: 100%;
+        max-width: 400px;
+        text-align: center;
+      }
+
+      .award-title {
+        margin: 0 0 18px;
+        font-size: clamp(17px, 4.6vw, 21px);
+        font-weight: 800;
+        line-height: 1.35;
+        color: #fff;
+      }
+
+      .award-stars {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+
+      .award-star {
+        appearance: none;
+        width: 48px;
+        height: 48px;
+        border: none;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.35);
+        font-size: 28px;
+        line-height: 1;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        transition: transform 0.2s ease, color 0.2s ease,
+          background 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .award-star.is-lit {
+        color: #ffbe0b;
+        background: rgba(255, 190, 11, 0.22);
+        box-shadow: 0 0 18px rgba(255, 190, 11, 0.35);
+      }
+
+      @media (hover: hover) {
+        .award-star:hover {
+          transform: scale(1.12);
+          color: #ffe066;
+        }
+      }
+
+      .award-star:active {
+        transform: scale(0.95);
+      }
+
+      .award-feedback {
+        margin: 0;
+        min-height: 52px;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.4;
+        color: #ffb4d8;
+        opacity: 0;
+        transform: translateY(6px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+
+      .award-feedback.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .award-reveal {
+        margin-top: 18px;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 0.5s ease, transform 0.5s ease;
+        pointer-events: none;
+      }
+
+      .award-reveal.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .award-photo {
+        width: 100%;
+        max-width: min(100%, 320px);
+        max-height: 42vh;
+        object-fit: contain;
+        object-position: center;
+        border-radius: 16px;
+        display: block;
+        margin: 0 auto 12px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+        border: 3px solid rgba(255, 255, 255, 0.5);
+        background: #fff;
+      }
+
+      /* «Глюк» при выборе оценки — будто система тупит */
+      @keyframes award-stars-glitch {
+        0%,
+        100% {
+          transform: translateX(0) rotate(0deg);
+        }
+        15% {
+          transform: translateX(-5px) rotate(-0.6deg);
+        }
+        30% {
+          transform: translateX(6px) rotate(0.6deg);
+        }
+        45% {
+          transform: translateX(-4px) rotate(-0.3deg);
+        }
+        60% {
+          transform: translateX(4px) rotate(0.3deg);
+        }
+        75% {
+          transform: translateX(-2px);
+        }
+      }
+
+      @keyframes award-inner-wobble {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        25% {
+          transform: translateY(3px);
+        }
+        50% {
+          transform: translateY(-2px);
+        }
+        75% {
+          transform: translateY(2px);
+        }
+      }
+
+      .award-stars.is-glitching {
+        animation: award-stars-glitch 0.42s ease-out;
+      }
+
+      .award-inner.is-rating-glitch {
+        animation: award-inner-wobble 0.35s ease-out;
+      }
+
+      .award-rahmet {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        color: #00ffaa;
+        text-shadow: 0 0 14px rgba(0, 255, 170, 0.35);
+      }
+
+      /* Искры (эмодзи) для 5 звёзд */
+      .sparkle-pop {
+        position: fixed;
+        z-index: 93;
+        pointer-events: none;
+        font-size: 22px;
+        opacity: 1;
+        animation: sparkle-rise 1s ease-out forwards;
+      }
+
+      @keyframes sparkle-rise {
+        to {
+          transform: translate(var(--sx), -120px) scale(1.2) rotate(25deg);
+          opacity: 0;
+        }
+      }
+
+      .scan-line {
+        position: fixed;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: rgba(0, 255, 102, 0.08);
+        pointer-events: none;
+        z-index: 5;
+        animation: scan 6s linear infinite;
+      }
+
+      .toast-glitch {
+        position: fixed;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 70;
+        max-width: 92vw;
+        padding: 10px 14px;
+        font-size: 12px;
+        background: rgba(0, 0, 0, 0.85);
+        color: var(--hack-fg);
+        border: 1px solid var(--hack-dim);
+        border-radius: 8px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+      }
+
+      .toast-glitch.show {
+        opacity: 1;
+      }
+
+      /* Конфетти-эмодзи */
+      .confetti-emoji {
+        position: fixed;
+        z-index: 65;
+        pointer-events: none;
+        font-size: 22px;
+        animation: confetti-fall 1.1s ease-out forwards;
+      }
+
+      @keyframes glitch-skew {
+        0%,
+        100% {
+          transform: translate(0, 0);
+        }
+        20% {
+          transform: translate(-1px, 1px);
+        }
+        40% {
+          transform: translate(1px, -1px);
+        }
+        60% {
+          transform: translate(-2px, 0);
+        }
+        80% {
+          transform: translate(2px, 1px);
+        }
+      }
+
+      @keyframes glitch-1 {
+        0% {
+          clip-path: inset(20% 0 60% 0);
+          transform: translate(-2px, 0);
+        }
+        20% {
+          clip-path: inset(70% 0 10% 0);
+          transform: translate(2px, -1px);
+        }
+        40% {
+          clip-path: inset(10% 0 80% 0);
+          transform: translate(-1px, 2px);
+        }
+        100% {
+          clip-path: inset(40% 0 35% 0);
+          transform: translate(0, 0);
+        }
+      }
+
+      @keyframes glitch-2 {
+        0% {
+          clip-path: inset(60% 0 15% 0);
+          transform: translate(2px, 0);
+        }
+        25% {
+          clip-path: inset(15% 0 65% 0);
+          transform: translate(-2px, 1px);
+        }
+        50% {
+          clip-path: inset(45% 0 35% 0);
+          transform: translate(1px, -2px);
+        }
+        100% {
+          clip-path: inset(5% 0 85% 0);
+          transform: translate(0, 0);
+        }
+      }
+
+      @keyframes blink {
+        0%,
+        50% {
+          opacity: 1;
+        }
+        51%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes flicker {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.65;
+        }
+      }
+
+      @keyframes violently-blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      @keyframes scan {
+        0% {
+          top: 0;
+        }
+        100% {
+          top: 100%;
+        }
+      }
+
+      @keyframes party-in {
+        from {
+          opacity: 0;
+          transform: translateY(20px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes confetti-fall {
+        to {
+          transform: translate(var(--dx), 100vh) rotate(720deg);
+          opacity: 0;
+        }
+      }
+
+      @keyframes screen-glitch {
+        0%,
+        100% {
+          transform: translate(0) skew(0deg);
+          filter: hue-rotate(0deg);
+        }
+        25% {
+          transform: translate(-3px, 1px) skew(-1deg);
+          filter: hue-rotate(90deg);
+        }
+        50% {
+          transform: translate(4px, -2px) skew(1deg);
+          filter: hue-rotate(-40deg);
+        }
+        75% {
+          transform: translate(-2px, 2px) skew(0.5deg);
+          filter: hue-rotate(40deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="matrix" aria-hidden="true"></canvas>
+    <div class="scan-line" aria-hidden="true"></div>
+
+    <!-- ЭКРАН 1: блокировка -->
+    <div
+      id="s1"
+      class="screen screen--hack active"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="s1-title"
+    >
+      <div class="panel">
+        <div class="title-block">
+          <p
+            id="s1-title"
+            class="glitch cursor-blink"
+            data-text="🚫 АДЕЛЕ ВХОД ЗАПРЕЩЕН 🚫"
+          >
+            🚫 АДЕЛЕ ВХОД ЗАПРЕЩЕН 🚫
+          </p>
+          <p class="subtitle">
+            Система обнаружила подозрительного пользователя...
+          </p>
+        </div>
+      </div>
+      <button type="button" class="btn-hack" id="btnS1">
+        Я не Аделя 😇
+      </button>
+    </div>
+
+    <!-- ЭКРАН 2: проверка -->
+    <div
+      id="s2"
+      class="screen screen--hack hidden"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="panel">
+        <p class="quiz-hint">
+          ⛔ Недостаточно доказательств...<br />
+          Подтверди, что ты не Аделя
+        </p>
+        <p class="quiz-question cursor-blink">
+          Какого знака зодиака Илья?
+        </p>
+        <div class="runaway-zone" id="runZone" aria-label="Варианты ответа">
+          <button type="button" class="run-btn" data-label="Овен">Овен</button>
+          <button type="button" class="run-btn" data-label="Телец">Телец</button>
+          <button type="button" class="run-btn" data-label="Близнецы">
+            Близнецы
+          </button>
+          <button type="button" class="run-btn" data-label="Скорпион">
+            Скорпион
+          </button>
+        </div>
+        <p class="suspicious-line" id="suspiciousLine" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 3: взлом -->
+    <div
+      id="s3"
+      class="screen screen--hack screen--glitchflash hidden"
+      aria-live="assertive"
+    >
+      <div class="panel hack-burst" id="s3Content">
+        <span class="line line--err glitch" data-text="⚠ ОШИБКА СИСТЕМЫ"
+          >⚠ ОШИБКА СИСТЕМЫ</span
+        >
+        <span class="line glitch" data-text="ANTI-ADELYA.EXE НЕ ОТВЕЧАЕТ"
+          >ANTI-ADELYA.EXE НЕ ОТВЕЧАЕТ</span
+        >
+      </div>
+      <div class="panel is-off" id="s3Part2">
+        <div class="hack-burst">
+          <span class="line line--ok glitch" data-text="⚠ СИСТЕМА ВЗЛОМАНА"
+            >⚠ СИСТЕМА ВЗЛОМАНА</span
+          >
+          <span class="line glitch" data-text="Доступ предоставлен..."
+            >Доступ предоставлен...</span
+          >
+        </div>
+        <div class="load-wrap">
+          <div class="load-label">INJECT_PAYLOAD.dll [████████░░] ???</div>
+          <div class="load-bar">
+            <div class="load-fill" id="loadFill"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-hack" id="btnEnter" style="margin-top: 16px">
+          ВОЙТИ В СИСТЕМУ
+        </button>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 5: имя (персонализация) -->
+    <div
+      id="s5"
+      class="screen screen--hack hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="s5-title"
+    >
+      <div class="panel panel--soft">
+        <h2 id="s5-title">🧠 Последний шаг</h2>
+        <p class="subtitle" style="margin-top: 0">
+          Введи своё имя для проверки
+        </p>
+        <input
+          type="text"
+          id="inputName"
+          class="input-hack"
+          name="guest-name"
+          autocomplete="nickname"
+          maxlength="48"
+          placeholder="Например: Адели.net"
+          aria-label="Твоё имя для проверки"
+        />
+        <button type="button" class="btn-hack" id="btnNameConfirm">
+          Подтвердить
+        </button>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 6: мини-игра «поймай кнопку» -->
+    <div
+      id="s6"
+      class="screen screen--hack screen--stack hidden"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="catch-layout">
+        <div class="panel panel--soft">
+          <p class="quiz-hint" style="margin-bottom: 0">
+            🎯 Докажи, что ты не Аделя
+          </p>
+          <p class="quiz-question" style="margin-top: 8px; margin-bottom: 0">
+            Поймай кнопку
+          </p>
+        </div>
+        <div class="catch-stage" id="catchStage" aria-label="Зона кнопки">
+          <button type="button" class="btn-catch" id="btnCatch">
+            ПОЙМАЛ!
+          </button>
+        </div>
+        <p class="catch-status" id="catchStatus" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 7: фальшивый отказ -->
+    <div id="s7" class="screen screen--deny hidden" role="dialog" aria-modal="true">
+      <div class="panel panel--deny">
+        <p class="deny-title" id="denyTitle">🚫 ДОСТУП ОКОНЧАТЕЛЬНО ЗАПРЕЩЕН</p>
+        <button type="button" class="btn-hack is-off" id="btnDenyContinue" style="margin-top: 18px">
+          реще кнопку жми
+        </button>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 4: открытка -->
+    <div
+      id="s4"
+      class="screen screen--party hidden"
+      aria-label="Открытка"
+    >
+      <div class="party-inner">
+        <article class="party-card">
+          <h1 class="party-headline" id="partyTitle">
+            🎉 друг, ты прошёл проверку!
+          </h1>
+          <div class="party-photo-frame" id="partyPhotoFrame">
+            <img
+              id="mainPhoto"
+              class="photo"
+              src="torn-pants.jpg"
+              alt="photo"
+            />
+            <div
+              id="repairOverlay"
+              class="repair-overlay"
+              aria-hidden="true"
+            ></div>
+          </div>
+          <p id="photoText" class="party-photo-text">
+            😳 ну это уже критическая ситуация...
+          </p>
+          <button type="button" id="fixPantsBtn" class="fix-pants-btn">
+            🧵 Давай наконец зашьем тебе штаны
+          </button>
+          <p class="caption party-caption" id="partyCaption">
+            Не спрашивай, как. Система сдалась раньше тебя. Теперь ты официально
+            не под подозрением (до следующего клика).
+          </p>
+        </article>
+      </div>
+      <img
+        id="adelePeek"
+        class="adele-peek"
+        src="adele-small.jpg"
+        alt=""
+        width="52"
+        height="52"
+        decoding="async"
+      />
+      <div id="adeleMsg" class="adele-msg" role="status"></div>
+
+      <!-- Мини-игра: поймай себя (10 раз) — после починки штанов -->
+      <div
+        id="catchSelfOverlay"
+        class="catch-self-overlay"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="catchSelfHeading"
+      >
+        <div class="catch-self-panel">
+          <div class="catch-self-header">
+            <h2 id="catchSelfHeading" class="catch-self-title">
+              🎯 Поймай себя, если сможешь!
+            </h2>
+            <p class="catch-self-hits" id="catchHitsLabel">Попадания: 0 / 10</p>
+          </div>
+          <div class="catch-self-stage" id="catchSelfStage">
+            <img
+              id="adeleGame"
+              src="adele-small.jpg"
+              alt=""
+              width="50"
+              height="50"
+              decoding="async"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Награждение: звёзды → фото award.jpg -->
+      <div
+        id="awardScreen"
+        class="award-screen"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="award-inner">
+          <p id="awardTitle" class="award-title">
+            🎉 Поздравляю, ты дождалась открытки! Оцени её:
+          </p>
+          <div class="award-stars" id="awardStars">
+            <button type="button" class="award-star" id="star1" data-star="1">
+              ★
+            </button>
+            <button type="button" class="award-star" id="star2" data-star="2">
+              ★
+            </button>
+            <button type="button" class="award-star" id="star3" data-star="3">
+              ★
+            </button>
+            <button type="button" class="award-star" id="star4" data-star="4">
+              ★
+            </button>
+            <button type="button" class="award-star" id="star5" data-star="5">
+              ★
+            </button>
+          </div>
+          <p id="awardFeedback" class="award-feedback"></p>
+          <div id="awardReveal" class="award-reveal">
+            <img
+              id="awardPhoto"
+              src="award.jpg"
+              alt="Награда"
+              class="award-photo"
+            />
+            <p id="awardRahmet" class="award-rahmet">
+              Рахмет, давай, связь 😎
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-glitch" id="glitchToast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var S1 = document.getElementById("s1");
+        var S2 = document.getElementById("s2");
+        var S3 = document.getElementById("s3");
+        var S4 = document.getElementById("s4");
+        var btnS1 = document.getElementById("btnS1");
+        var runZone = document.getElementById("runZone");
+        var suspiciousLine = document.getElementById("suspiciousLine");
+        var s3Content = document.getElementById("s3Content");
+        var s3Part2 = document.getElementById("s3Part2");
+        var loadFill = document.getElementById("loadFill");
+        var btnEnter = document.getElementById("btnEnter");
+        var glitchToast = document.getElementById("glitchToast");
+
+        var S5 = document.getElementById("s5");
+        var S6 = document.getElementById("s6");
+        var S7 = document.getElementById("s7");
+        var inputName = document.getElementById("inputName");
+        var btnNameConfirm = document.getElementById("btnNameConfirm");
+        var catchStage = document.getElementById("catchStage");
+        var btnCatch = document.getElementById("btnCatch");
+        var catchStatus = document.getElementById("catchStatus");
+        var denyTitle = document.getElementById("denyTitle");
+        var btnDenyContinue = document.getElementById("btnDenyContinue");
+        var partyTitle = document.getElementById("partyTitle");
+        var partyCaption = document.getElementById("partyCaption");
+        var mainPhoto = document.getElementById("mainPhoto");
+        var photoText = document.getElementById("photoText");
+        var fixPantsBtn = document.getElementById("fixPantsBtn");
+        var repairOverlay = document.getElementById("repairOverlay");
+        var partyPhotoFrame = document.getElementById("partyPhotoFrame");
+        var adelePeek = document.getElementById("adelePeek");
+        var adeleMsg = document.getElementById("adeleMsg");
+        var catchSelfOverlay = document.getElementById("catchSelfOverlay");
+        var catchSelfStage = document.getElementById("catchSelfStage");
+        var adeleGame = document.getElementById("adeleGame");
+        var catchHitsLabel = document.getElementById("catchHitsLabel");
+        var awardScreen = document.getElementById("awardScreen");
+        var awardFeedback = document.getElementById("awardFeedback");
+        var awardReveal = document.getElementById("awardReveal");
+
+        var repairTimers = [];
+        var catchSelfHits = 0;
+        var awardTauntTimer = null;
+        var awardDismissTimer = null;
+
+        /** Прятки Адели (только после normal-pants) */
+        var adelePeekGameOn = false;
+        var adelePeekSpawnsLeft = 0;
+        var adelePeekHideTimer = null;
+        var adelePeekScheduleTimer = null;
+        var adeleMsgTimer = null;
+        var adelePeekPhrases = [
+          "Аделя? Нет, это иллюзия… 😎",
+          "Она снова пытается зайти! 👀",
+          "Не волнуйся, ты не Аделя 😏",
+          "Система: «подозрительно мило». Отбой.",
+          "Это был баг. Или Аделя. Или одно и то же.",
+        ];
+
+        function clearAdeleTimers() {
+          if (adelePeekHideTimer) clearTimeout(adelePeekHideTimer);
+          if (adelePeekScheduleTimer) clearTimeout(adelePeekScheduleTimer);
+          if (adeleMsgTimer) clearTimeout(adeleMsgTimer);
+          adelePeekHideTimer = null;
+          adelePeekScheduleTimer = null;
+          adeleMsgTimer = null;
+        }
+
+        function stopAdelePeekGame() {
+          adelePeekGameOn = false;
+          adelePeekSpawnsLeft = 0;
+          clearAdeleTimers();
+          if (adelePeek) {
+            adelePeek.classList.remove("is-fade-in", "is-on");
+            adelePeek.style.display = "none";
+          }
+          if (adeleMsg) {
+            adeleMsg.classList.remove("is-show");
+            adeleMsg.textContent = "";
+          }
+        }
+
+        var safeAreaProbe = null;
+        function getSafeAreaInsets() {
+          if (!safeAreaProbe) {
+            safeAreaProbe = document.createElement("div");
+            safeAreaProbe.setAttribute("aria-hidden", "true");
+            safeAreaProbe.style.cssText =
+              "position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;visibility:hidden;margin:0;border:0;" +
+              "padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);" +
+              "padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);";
+            document.body.appendChild(safeAreaProbe);
+          }
+          var s = getComputedStyle(safeAreaProbe);
+          return {
+            top: parseFloat(s.paddingTop) || 0,
+            right: parseFloat(s.paddingRight) || 0,
+            bottom: parseFloat(s.paddingBottom) || 0,
+            left: parseFloat(s.paddingLeft) || 0,
+          };
+        }
+
+        function randomAdelePeekPosition() {
+          if (!adelePeek) return;
+          var sz = adelePeek.offsetWidth || 52;
+          var ins = getSafeAreaInsets();
+          var padX = 10 + ins.left;
+          var padRight = 10 + ins.right;
+          var padTop = 12 + ins.top;
+          var padBottom = 16 + ins.bottom;
+          var iw = window.innerWidth;
+          var ih = window.innerHeight;
+          var minX = padX;
+          var minY = padTop;
+          var maxX = Math.max(minX, iw - sz - padRight);
+          var maxY = Math.max(minY, ih - sz - padBottom);
+          var x = minX + Math.random() * (maxX - minX);
+          var y = minY + Math.random() * (maxY - minY);
+          adelePeek.style.left = Math.round(x) + "px";
+          adelePeek.style.top = Math.round(y) + "px";
+        }
+
+        function hideAdelePeekVisual(andThen) {
+          adelePeek.classList.remove("is-fade-in");
+          clearTimeout(adelePeekHideTimer);
+          adelePeekHideTimer = setTimeout(function () {
+            adelePeekHideTimer = null;
+            adelePeek.style.display = "none";
+            adelePeek.classList.remove("is-on");
+            if (andThen) andThen();
+          }, 420);
+        }
+
+        function scheduleNextAdelePeek() {
+          if (!adelePeekGameOn || adelePeekSpawnsLeft <= 0) return;
+          if (!S4.classList.contains("active")) return;
+          if (!mainPhoto || mainPhoto.src.indexOf("normal-pants") === -1) return;
+          clearTimeout(adelePeekScheduleTimer);
+          var waitMs = 3000 + Math.random() * 4000;
+          adelePeekScheduleTimer = setTimeout(function () {
+            adelePeekScheduleTimer = null;
+            showAdelePeekOnce();
+          }, waitMs);
+        }
+
+        function showAdelePeekOnce() {
+          if (!adelePeekGameOn || adelePeekSpawnsLeft <= 0) return;
+          if (!S4.classList.contains("active")) return;
+          if (!mainPhoto || mainPhoto.src.indexOf("normal-pants") === -1) return;
+
+          adelePeekSpawnsLeft -= 1;
+          randomAdelePeekPosition();
+          adelePeek.style.display = "block";
+          adelePeek.classList.add("is-on");
+          void adelePeek.offsetWidth;
+          requestAnimationFrame(function () {
+            adelePeek.classList.add("is-fade-in");
+          });
+          beep(900 + Math.random() * 80, 0.038);
+
+          var dwellMs = 1000 + Math.random() * 1000;
+          clearTimeout(adelePeekHideTimer);
+          adelePeekHideTimer = setTimeout(function () {
+            adelePeekHideTimer = null;
+            hideAdelePeekVisual(function () {
+              if (adelePeekGameOn && adelePeekSpawnsLeft > 0) {
+                scheduleNextAdelePeek();
+              }
+            });
+          }, dwellMs);
+        }
+
+        function flashAdeleMessage() {
+          clearTimeout(adeleMsgTimer);
+          adeleMsg.textContent =
+            adelePeekPhrases[Math.floor(Math.random() * adelePeekPhrases.length)];
+          adeleMsg.classList.add("is-show");
+          var msgMs = 2000 + Math.random() * 1000;
+          adeleMsgTimer = setTimeout(function () {
+            adeleMsgTimer = null;
+            adeleMsg.classList.remove("is-show");
+          }, msgMs);
+        }
+
+        function startAdelePeekGame() {
+          stopAdelePeekGame();
+          if (!adelePeek || !adeleMsg) return;
+          if (!S4.classList.contains("active")) return;
+          if (!mainPhoto || mainPhoto.src.indexOf("normal-pants") === -1) return;
+          adelePeekGameOn = true;
+          adelePeekSpawnsLeft = 5 + Math.floor(Math.random() * 6);
+          scheduleNextAdelePeek();
+        }
+
+        if (adelePeek) {
+          adelePeek.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            if (!adelePeekGameOn || !adelePeek.classList.contains("is-fade-in")) {
+              return;
+            }
+            clearTimeout(adelePeekHideTimer);
+            adelePeekHideTimer = null;
+            vibrate(14);
+            hideAdelePeekVisual(function () {
+              if (adelePeekGameOn && adelePeekSpawnsLeft > 0) {
+                scheduleNextAdelePeek();
+              }
+            });
+            flashAdeleMessage();
+          });
+        }
+
+        /* ─── «Поймай себя» + экран награды (после починки штанов) ─── */
+
+        function stopCatchSelfAndAward() {
+          catchSelfHits = 0;
+          clearTimeout(awardTauntTimer);
+          awardTauntTimer = null;
+          clearTimeout(awardDismissTimer);
+          awardDismissTimer = null;
+          if (catchHitsLabel) catchHitsLabel.textContent = "Попадания: 0 / 10";
+          if (catchSelfOverlay) {
+            catchSelfOverlay.classList.remove("is-open");
+            catchSelfOverlay.setAttribute("aria-hidden", "true");
+          }
+          if (awardScreen) {
+            awardScreen.classList.remove("is-open");
+            awardScreen.setAttribute("aria-hidden", "true");
+          }
+          if (awardFeedback) {
+            awardFeedback.textContent = "";
+            awardFeedback.classList.remove("is-visible");
+          }
+          if (awardReveal) awardReveal.classList.remove("is-visible");
+          var si;
+          for (si = 1; si <= 5; si++) {
+            var elStar = document.getElementById("star" + si);
+            if (elStar) elStar.classList.remove("is-lit");
+          }
+        }
+
+        function placeAdeleGameRandom() {
+          if (!catchSelfStage || !adeleGame) return;
+          var sz = 50;
+          var pad = 10;
+          var w = Math.max(0, catchSelfStage.clientWidth - sz - pad * 2);
+          var h = Math.max(0, catchSelfStage.clientHeight - sz - pad * 2);
+          var left = pad + Math.random() * w;
+          var top = pad + Math.random() * h;
+          adeleGame.style.left = left + "px";
+          adeleGame.style.top = top + "px";
+        }
+
+        function startCatchSelfGame() {
+          stopAdelePeekGame();
+          catchSelfHits = 0;
+          if (catchHitsLabel) catchHitsLabel.textContent = "Попадания: 0 / 10";
+          if (!catchSelfOverlay || !S4.classList.contains("active")) return;
+          if (!mainPhoto || mainPhoto.src.indexOf("normal-pants") === -1) return;
+          if (awardScreen) awardScreen.classList.remove("is-open");
+          catchSelfOverlay.classList.add("is-open");
+          catchSelfOverlay.setAttribute("aria-hidden", "false");
+          requestAnimationFrame(function () {
+            requestAnimationFrame(placeAdeleGameRandom);
+          });
+        }
+
+        function sparkleBurst() {
+          var icons = ["✨", "⭐", "💫", "🌟"];
+          var n = 24;
+          var i;
+          for (i = 0; i < n; i++) {
+            var el = document.createElement("div");
+            el.className = "sparkle-pop";
+            el.textContent = icons[i % icons.length];
+            el.style.left = 15 + Math.random() * 70 + "vw";
+            el.style.top = 28 + Math.random() * 35 + "vh";
+            el.style.setProperty("--sx", Math.random() * 50 - 25 + "px");
+            document.body.appendChild(el);
+            setTimeout(
+              function (node) {
+                node.remove();
+              },
+              1000,
+              el
+            );
+          }
+        }
+
+        function setAwardStarsLit(n) {
+          var i;
+          for (i = 1; i <= 5; i++) {
+            var btn = document.getElementById("star" + i);
+            if (!btn) continue;
+            if (i <= n) btn.classList.add("is-lit");
+            else btn.classList.remove("is-lit");
+          }
+        }
+
+        function triggerAwardRatingGlitch(isFiveStars) {
+          var stars = document.getElementById("awardStars");
+          var inner = document.querySelector(".award-inner");
+          if (stars) {
+            stars.classList.remove("is-glitching");
+            void stars.offsetWidth;
+            stars.classList.add("is-glitching");
+            setTimeout(function () {
+              stars.classList.remove("is-glitching");
+            }, 460);
+          }
+          if (inner) {
+            inner.classList.remove("is-rating-glitch");
+            void inner.offsetWidth;
+            inner.classList.add("is-rating-glitch");
+            setTimeout(function () {
+              inner.classList.remove("is-rating-glitch");
+            }, 400);
+          }
+          if (isFiveStars) vibrate([8, 12, 8]);
+          else vibrate([5, 10, 5, 10, 5]);
+        }
+
+        function randomDecoyStar(excludeN) {
+          var d = excludeN;
+          var guard = 0;
+          while (d === excludeN && guard < 12) {
+            d = 1 + Math.floor(Math.random() * 5);
+            guard++;
+          }
+          return d;
+        }
+
+        function onAwardStarPick(n) {
+          if (!awardScreen || !awardScreen.classList.contains("is-open")) return;
+          if (n === 5 && awardDismissTimer) return;
+
+          triggerAwardRatingGlitch(n >= 5);
+          clearTimeout(awardTauntTimer);
+          awardTauntTimer = null;
+
+          if (n < 5) {
+            clearTimeout(awardDismissTimer);
+            awardDismissTimer = null;
+            if (awardReveal) awardReveal.classList.remove("is-visible");
+            var decoy = randomDecoyStar(n);
+            setAwardStarsLit(decoy);
+            setTimeout(function () {
+              setAwardStarsLit(n);
+              if (awardFeedback) {
+                awardFeedback.textContent =
+                  "Ну давай, оцени по достоинству 😏";
+                awardFeedback.classList.remove("is-visible");
+                void awardFeedback.offsetWidth;
+                awardFeedback.classList.add("is-visible");
+                awardTauntTimer = setTimeout(function () {
+                  awardTauntTimer = null;
+                  awardFeedback.classList.remove("is-visible");
+                }, 2600);
+              }
+            }, 130 + Math.round(Math.random() * 80));
+            return;
+          }
+
+          setAwardStarsLit(randomDecoyStar(5));
+          setTimeout(function () {
+            setAwardStarsLit(5);
+            if (awardFeedback) {
+              awardFeedback.textContent = "";
+              awardFeedback.classList.remove("is-visible");
+            }
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                if (awardReveal) awardReveal.classList.add("is-visible");
+              });
+            });
+            partyConfetti(94);
+            sparkleBurst();
+            beep(880, 0.08);
+            vibrate([22, 35, 22]);
+            clearTimeout(awardDismissTimer);
+            awardDismissTimer = setTimeout(function () {
+              awardDismissTimer = null;
+              if (awardScreen) {
+                awardScreen.classList.remove("is-open");
+                awardScreen.setAttribute("aria-hidden", "true");
+              }
+              if (awardReveal) awardReveal.classList.remove("is-visible");
+              startAdelePeekGame();
+            }, 4000);
+          }, 140 + Math.round(Math.random() * 70));
+        }
+
+        function openAwardScreen() {
+          if (!awardScreen) return;
+          clearTimeout(awardTauntTimer);
+          awardTauntTimer = null;
+          clearTimeout(awardDismissTimer);
+          awardDismissTimer = null;
+          if (awardFeedback) {
+            awardFeedback.textContent = "";
+            awardFeedback.classList.remove("is-visible");
+          }
+          if (awardReveal) awardReveal.classList.remove("is-visible");
+          setAwardStarsLit(0);
+          awardScreen.classList.add("is-open");
+          awardScreen.setAttribute("aria-hidden", "false");
+        }
+
+        if (adeleGame) {
+          adeleGame.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            if (!catchSelfOverlay.classList.contains("is-open")) return;
+            catchSelfHits += 1;
+            vibrate(12);
+            beep(520 + catchSelfHits * 28, 0.048);
+            if (catchHitsLabel) {
+              catchHitsLabel.textContent =
+                "Попадания: " + catchSelfHits + " / 10";
+            }
+            if (catchSelfHits >= 10) {
+              catchSelfOverlay.classList.remove("is-open");
+              catchSelfOverlay.setAttribute("aria-hidden", "true");
+              openAwardScreen();
+            } else {
+              placeAdeleGameRandom();
+            }
+          });
+        }
+
+        (function bindAwardStars() {
+          var k;
+          for (k = 1; k <= 5; k++) {
+            (function (starN) {
+              var b = document.getElementById("star" + starN);
+              if (b)
+                b.addEventListener("click", function () {
+                  beep(380 + starN * 55, 0.055);
+                  onAwardStarPick(starN);
+                });
+            })(k);
+          }
+        })();
+
+        var miniGamesResizeTimer = null;
+        function onMiniGamesViewportChange() {
+          if (catchSelfOverlay && catchSelfOverlay.classList.contains("is-open")) {
+            clearTimeout(miniGamesResizeTimer);
+            miniGamesResizeTimer = setTimeout(placeAdeleGameRandom, 70);
+          }
+          if (
+            adelePeekGameOn &&
+            adelePeek &&
+            adelePeek.classList.contains("is-on")
+          ) {
+            randomAdelePeekPosition();
+          }
+        }
+        window.addEventListener("resize", onMiniGamesViewportChange);
+        window.addEventListener("orientationchange", function () {
+          setTimeout(onMiniGamesViewportChange, 320);
+        });
+
+        /** Имя гостя для финального текста */
+        var userName = "гость";
+        var catchAutoTimer = null;
+        var catchNeedMisses = 4;
+        var catchMisses = 0;
+        var catchCanGrab = false;
+        /** Защита от двойного запуска сцены S7 (таймер + тап) */
+        var denyGate = false;
+        var denySeqTimer1 = null;
+        var denySeqTimer2 = null;
+
+        /** Переключение полноэкранных сцен: классы .active / .hidden */
+        function hideScreen(el) {
+          el.classList.remove("active");
+          el.classList.add("hidden");
+        }
+
+        function showScreen(el) {
+          el.classList.remove("hidden");
+          el.classList.add("active");
+        }
+
+        /* ─── Звук (опционально, без файлов) ─── */
+        var audioCtx = null;
+        function beep(freq, dur) {
+          try {
+            if (!audioCtx) {
+              audioCtx = new (window.AudioContext ||
+                window.webkitAudioContext)();
+            }
+            if (audioCtx.state === "suspended") {
+              audioCtx.resume();
+            }
+            var o = audioCtx.createOscillator();
+            var g = audioCtx.createGain();
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.value = freq;
+            o.type = "square";
+            g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(
+              0.001,
+              audioCtx.currentTime + dur
+            );
+            o.start(audioCtx.currentTime);
+            o.stop(audioCtx.currentTime + dur);
+          } catch (e) {}
+        }
+
+        function vibrate(pattern) {
+          try {
+            if (navigator.vibrate) navigator.vibrate(pattern);
+          } catch (e) {}
+        }
+
+        /* ─── Матрица ─── */
+        var canvas = document.getElementById("matrix");
+        var ctx = canvas.getContext("2d");
+        var cols = [];
+        var fontSize = 14;
+
+        function resizeMatrix() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(window.innerWidth * dpr);
+          canvas.height = Math.floor(window.innerHeight * dpr);
+          canvas.style.width = window.innerWidth + "px";
+          canvas.style.height = window.innerHeight + "px";
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          cols = [];
+          var n = Math.ceil(window.innerWidth / fontSize) + 1;
+          for (var i = 0; i < n; i++) {
+            cols[i] = Math.random() * window.innerHeight;
+          }
+        }
+
+        var chars =
+          "ｱｲｳｴｵカキクケコ01010101アイウエオABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+        function drawMatrix() {
+          ctx.fillStyle = "rgba(3, 8, 5, 0.12)";
+          ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+          ctx.fillStyle = "#00ff6644";
+          ctx.font = fontSize + "px monospace";
+          for (var i = 0; i < cols.length; i++) {
+            var ch = chars[Math.floor(Math.random() * chars.length)];
+            var x = i * fontSize;
+            var y = cols[i];
+            ctx.fillStyle =
+              Math.random() > 0.96 ? "#00ff99" : "rgba(0,255,102,0.35)";
+            ctx.fillText(ch, x, y);
+            cols[i] += fontSize;
+            if (cols[i] > window.innerHeight && Math.random() > 0.975) {
+              cols[i] = 0;
+            }
+          }
+        }
+
+        function matrixLoop() {
+          drawMatrix();
+          requestAnimationFrame(matrixLoop);
+        }
+
+        resizeMatrix();
+        window.addEventListener("resize", resizeMatrix);
+        requestAnimationFrame(matrixLoop);
+
+        /* ─── Случайные глитч-тосты ─── */
+        var rogueMsgs = [
+          "PACKET LOSS: dignity.dll",
+          "ADELYA_DETECTOR: undefined is not a function",
+          "sudo: ты не в списке sudoers",
+          "Buffer overflow в твоих оправданиях",
+          "SHA-256: совпадение с «подозрительно»",
+          "404: Conscience Not Found",
+        ];
+
+        var suspiciousMsgs = [
+          "🤨 подозрительно...",
+          "Слишком медленно...",
+          "Аделя, это ты?",
+          "Курсор дрожит. Как и моя вера в людей.",
+          "ACCESS_LOG: кто-то явно хочет нажать...",
+        ];
+
+        function showToast(msg, ms) {
+          glitchToast.textContent = msg;
+          glitchToast.classList.add("show");
+          clearTimeout(showToast._t);
+          showToast._t = setTimeout(function () {
+            glitchToast.classList.remove("show");
+          }, ms || 2200);
+        }
+
+        setInterval(function () {
+          if (
+            S1.classList.contains("active") ||
+            S2.classList.contains("active") ||
+            S3.classList.contains("active") ||
+            S5.classList.contains("active") ||
+            S6.classList.contains("active") ||
+            S7.classList.contains("active")
+          ) {
+            if (Math.random() < 0.35) {
+              showToast(rogueMsgs[Math.floor(Math.random() * rogueMsgs.length)]);
+            }
+          }
+        }, 4500);
+
+        // Вибрация при загрузке (если браузер разрешит)
+        window.addEventListener("load", function () {
+          vibrate(15);
+        });
+
+        /* ─── Экран 1 ─── */
+        btnS1.addEventListener("click", function () {
+          beep(660, 0.08);
+          vibrate([20, 30, 20]);
+          hideScreen(S1);
+          showScreen(S2);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              initRunaway();
+              scheduleQuizAdvance();
+              maybeSuspicious();
+            });
+          });
+        });
+
+        /* ─── Экран 2: убегающие кнопки ─── */
+        var quizAttempts = 0;
+        var advanceTimer = null;
+        var runawayBound = false;
+
+        function scheduleQuizAdvance() {
+          clearTimeout(advanceTimer);
+          var ms = 3000 + Math.random() * 2000; // 3–5 сек
+          advanceTimer = setTimeout(function () {
+            if (S2.classList.contains("active")) goToHack();
+          }, ms);
+        }
+
+        function maybeSuspicious() {
+          setTimeout(function () {
+            if (!S2.classList.contains("active")) return;
+            suspiciousLine.textContent =
+              suspiciousMsgs[Math.floor(Math.random() * suspiciousMsgs.length)];
+            suspiciousLine.classList.add("show");
+            vibrate(12);
+            setTimeout(function () {
+              suspiciousLine.classList.remove("show");
+            }, 1400);
+          }, 800 + Math.random() * 1200);
+        }
+
+        function nudgeRandomSuspicious() {
+          if (!S2.classList.contains("active")) return;
+          if (Math.random() < 0.4) {
+            suspiciousLine.textContent =
+              suspiciousMsgs[
+                Math.floor(Math.random() * suspiciousMsgs.length)
+              ];
+            suspiciousLine.classList.add("show");
+            setTimeout(function () {
+              suspiciousLine.classList.remove("show");
+            }, 900);
+          }
+          if (Math.random() < 0.25) vibrate([10, 15, 10]);
+        }
+
+        function placeButtonsInitial() {
+          var buttons = runZone.querySelectorAll(".run-btn");
+          var zw = runZone.clientWidth;
+          var zh = runZone.clientHeight;
+          var positions = [
+            [10, 10],
+            [zw - 140, 10],
+            [10, zh - 56],
+            [zw - 140, zh - 56],
+          ];
+          buttons.forEach(function (btn, i) {
+            btn.style.left = positions[i % positions.length][0] + "px";
+            btn.style.top = positions[i % positions.length][1] + "px";
+          });
+        }
+
+        function jitterButton(btn, clientX, clientY) {
+          var rect = runZone.getBoundingClientRect();
+          var zw = runZone.clientWidth;
+          var zh = runZone.clientHeight;
+          var bw = btn.offsetWidth;
+          var bh = btn.offsetHeight;
+
+          var cx = clientX - rect.left;
+          var cy = clientY - rect.top;
+
+          var bx = parseFloat(btn.style.left) || 0;
+          var by = parseFloat(btn.style.top) || 0;
+          var btnCx = bx + bw / 2;
+          var btnCy = by + bh / 2;
+
+          var dx = btnCx - cx;
+          var dy = btnCy - cy;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          dx = (dx / len) * (60 + Math.random() * 40);
+          dy = (dy / len) * (60 + Math.random() * 40);
+
+          // иногда «почти поймали» — меньше сдвиг
+          if (Math.random() < 0.15) {
+            dx *= 0.35;
+            dy *= 0.35;
+          }
+
+          var nx = bx + dx + (Math.random() * 10 - 5);
+          var ny = by + dy + (Math.random() * 10 - 5);
+
+          nx = Math.max(0, Math.min(zw - bw, nx));
+          ny = Math.max(0, Math.min(zh - bh, ny));
+
+          btn.style.left = nx + "px";
+          btn.style.top = ny + "px";
+
+          quizAttempts++;
+          beep(420 + Math.random() * 80, 0.05);
+          nudgeRandomSuspicious();
+
+          if (quizAttempts >= 8 && S2.classList.contains("active")) {
+            clearTimeout(advanceTimer);
+            goToHack();
+          }
+        }
+
+        function initRunaway() {
+          quizAttempts = 0;
+          placeButtonsInitial();
+
+          if (!runawayBound) {
+            runawayBound = true;
+            var buttons = runZone.querySelectorAll(".run-btn");
+            var lastEvade = 0;
+
+            function evadeFromPoint(clientX, clientY) {
+              if (!S2.classList.contains("active")) return;
+              var now = Date.now();
+              if (now - lastEvade < 95) return;
+              lastEvade = now;
+
+              var nearest = null;
+              var minD = Infinity;
+              buttons.forEach(function (btn) {
+                var r = btn.getBoundingClientRect();
+                var cx = r.left + r.width / 2;
+                var cy = r.top + r.height / 2;
+                var d = Math.hypot(clientX - cx, clientY - cy);
+                if (d < minD) {
+                  minD = d;
+                  nearest = btn;
+                }
+              });
+
+              if (nearest && minD < 88) {
+                jitterButton(nearest, clientX, clientY);
+                scheduleQuizAdvance();
+              }
+            }
+
+            buttons.forEach(function (btn) {
+              btn.addEventListener(
+                "touchstart",
+                function (e) {
+                  if (!S2.classList.contains("active")) return;
+                  e.preventDefault();
+                  var t = e.touches[0];
+                  jitterButton(btn, t.clientX, t.clientY);
+                  scheduleQuizAdvance();
+                  maybeSuspicious();
+                },
+                { passive: false }
+              );
+            });
+
+            runZone.addEventListener(
+              "touchmove",
+              function (e) {
+                var t = e.touches[0];
+                if (!t) return;
+                evadeFromPoint(t.clientX, t.clientY);
+              },
+              { passive: true }
+            );
+
+            runZone.addEventListener(
+              "mousemove",
+              function (e) {
+                if (!window.matchMedia("(hover: hover)").matches) return;
+                evadeFromPoint(e.clientX, e.clientY);
+              },
+              { passive: true }
+            );
+          }
+        }
+
+        function goToHack() {
+          clearTimeout(advanceTimer);
+          if (!S2.classList.contains("active")) return;
+
+          hideScreen(S2);
+
+          s3Content.classList.remove("is-off");
+          s3Part2.classList.add("is-off");
+          loadFill.style.width = "0%";
+          loadFill.classList.remove("snap");
+
+          showScreen(S3);
+
+          S3.classList.remove("screen--glitchflash");
+          void S3.offsetWidth;
+          S3.classList.add("screen--glitchflash");
+          setTimeout(function () {
+            S3.classList.remove("screen--glitchflash");
+          }, 600);
+
+          beep(180, 0.15);
+          vibrate([40, 50, 40, 50]);
+
+          setTimeout(function () {
+            s3Content.classList.add("is-off");
+            s3Part2.classList.remove("is-off");
+
+            loadFill.classList.add("snap");
+            requestAnimationFrame(function () {
+              loadFill.style.width = "100%";
+            });
+
+            setTimeout(function () {
+              beep(880, 0.06);
+              vibrate(25);
+            }, 400);
+          }, 1400);
+        }
+
+        btnEnter.addEventListener("click", function () {
+          beep(523, 0.1);
+          hideScreen(S3);
+          showScreen(S5);
+          requestAnimationFrame(function () {
+            try {
+              inputName.focus({ preventScroll: true });
+            } catch (err) {
+              inputName.focus();
+            }
+          });
+          vibrate(18);
+        });
+
+        inputName.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            btnNameConfirm.click();
+          }
+        });
+
+        btnNameConfirm.addEventListener("click", function () {
+          var raw = (inputName.value || "").trim();
+          userName = raw || "Таинственный агент";
+          beep(620, 0.07);
+          vibrate(16);
+          hideScreen(S5);
+          showScreen(S6);
+          denyGate = false;
+          resetCatchGame();
+        });
+
+        btnCatch.addEventListener("pointerdown", function (ev) {
+          if (!S6.classList.contains("active") || denyGate) return;
+
+          if (catchCanGrab) {
+            ev.preventDefault();
+            clearTimeout(catchAutoTimer);
+            catchAutoTimer = null;
+            beep(720, 0.08);
+            vibrate(22);
+            startDenySequence();
+            return;
+          }
+
+          ev.preventDefault();
+          catchMisses += 1;
+          beep(360 + Math.random() * 60, 0.04);
+          vibrate(10);
+          moveCatchButton(false);
+          if (catchMisses >= catchNeedMisses) {
+            catchCanGrab = true;
+            btnCatch.classList.add("caught-ready");
+            catchStatus.textContent =
+              "Фиксация… нет, всё ещё нет… ладно, лови — один раз разрешено 😤";
+          }
+        });
+
+        btnDenyContinue.addEventListener("click", function () {
+          openFinalParty();
+        });
+
+        function moveCatchButton(instant) {
+          var bw = btnCatch.offsetWidth;
+          var bh = btnCatch.offsetHeight;
+          var pad = 10;
+          var sw = catchStage.clientWidth;
+          var sh = catchStage.clientHeight;
+          var maxL = Math.max(pad, sw - bw - pad);
+          var maxT = Math.max(pad, sh - bh - pad);
+          var l = pad + Math.random() * (maxL - pad);
+          var t = pad + Math.random() * (maxT - pad);
+          if (instant) {
+            var prev = btnCatch.style.transition;
+            btnCatch.style.transition = "none";
+            btnCatch.style.left = l + "px";
+            btnCatch.style.top = t + "px";
+            void btnCatch.offsetWidth;
+            btnCatch.style.transition = prev || "";
+          } else {
+            btnCatch.style.left = l + "px";
+            btnCatch.style.top = t + "px";
+          }
+        }
+
+        function resetCatchGame() {
+          clearTimeout(catchAutoTimer);
+          clearTimeout(denySeqTimer1);
+          clearTimeout(denySeqTimer2);
+          catchNeedMisses = 3 + Math.floor(Math.random() * 3);
+          catchMisses = 0;
+          catchCanGrab = false;
+          catchStatus.textContent = "";
+          btnCatch.classList.remove("caught-ready");
+          denyGate = false;
+
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              moveCatchButton(true);
+            });
+          });
+
+          catchAutoTimer = setTimeout(function () {
+            if (!S6.classList.contains("active") || denyGate) return;
+            catchStatus.textContent = "Ладно, засчитано 😄";
+            beep(480, 0.06);
+            vibrate([15, 25, 15]);
+            setTimeout(startDenySequence, 900);
+          }, 3000);
+        }
+
+        function startDenySequence() {
+          if (denyGate) return;
+          denyGate = true;
+          clearTimeout(catchAutoTimer);
+          catchAutoTimer = null;
+
+          hideScreen(S6);
+          showScreen(S7);
+
+          denyTitle.classList.remove("deny-title--jk");
+          denyTitle.textContent = "🚫 ДОСТУП ОКОНЧАТЕЛЬНО ЗАПРЕЩЕН";
+          btnDenyContinue.classList.add("is-off");
+
+          clearTimeout(denySeqTimer1);
+          clearTimeout(denySeqTimer2);
+          var pauseMs = 1000 + Math.random() * 500;
+          denySeqTimer1 = setTimeout(function () {
+            denyTitle.textContent = "…";
+            denySeqTimer2 = setTimeout(function () {
+              denyTitle.textContent = "ладно, шучу";
+              denyTitle.classList.add("deny-title--jk");
+              btnDenyContinue.classList.remove("is-off");
+              beep(520, 0.05);
+              vibrate(14);
+            }, 650);
+          }, pauseMs);
+        }
+
+        function clearRepairTimers() {
+          repairTimers.forEach(function (id) {
+            clearTimeout(id);
+          });
+          repairTimers = [];
+        }
+
+        function resetPantsRepairState() {
+          stopAdelePeekGame();
+          stopCatchSelfAndAward();
+          clearRepairTimers();
+          if (repairOverlay) {
+            repairOverlay.innerHTML = "";
+            repairOverlay.classList.remove("is-open");
+            repairOverlay.setAttribute("aria-hidden", "true");
+          }
+          if (mainPhoto) mainPhoto.src = "torn-pants.jpg";
+          if (photoText) {
+            photoText.textContent = "😳 ну это уже критическая ситуация...";
+          }
+          if (fixPantsBtn) fixPantsBtn.disabled = false;
+          if (partyPhotoFrame) partyPhotoFrame.classList.remove("repair-flash");
+        }
+
+        function appendRepairLine(text, extraClass) {
+          var p = document.createElement("p");
+          p.className = "repair-line";
+          if (extraClass) p.className += " " + extraClass;
+          p.textContent = text;
+          repairOverlay.appendChild(p);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              p.classList.add("repair-line--visible");
+            });
+          });
+        }
+
+        function runPantsRepair() {
+          clearRepairTimers();
+          repairOverlay.innerHTML = "";
+          repairOverlay.classList.add("is-open");
+          repairOverlay.setAttribute("aria-hidden", "false");
+
+          var stepMs = 420;
+
+          function queue(fn, delay) {
+            repairTimers.push(setTimeout(fn, delay));
+          }
+
+          var t = 0;
+          queue(function () {
+            appendRepairLine("⚙ ВОССТАНОВЛЕНИЕ...");
+          }, t);
+          t += stepMs;
+          queue(function () {
+            appendRepairLine("Проверка ткани...");
+          }, t);
+          t += stepMs;
+          queue(function () {
+            appendRepairLine("Поиск дыр...");
+          }, t);
+          t += stepMs;
+          queue(function () {
+            appendRepairLine("🧵 ШЬЕМ...");
+            vibrate(100);
+          }, t);
+
+          var lastLineAt = t;
+          var pauseBeforeOk = 1100 + Math.random() * 400;
+          queue(function () {
+            var ok = document.createElement("p");
+            ok.className = "repair-line repair-line--success";
+            ok.textContent = "✅ СИСТЕМА ВОССТАНОВИЛА ЦЕЛОСТНОСТЬ ШТАНОВ";
+            repairOverlay.appendChild(ok);
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                ok.classList.add("repair-line--visible");
+              });
+            });
+
+            mainPhoto.src = "normal-pants.jpg";
+            photoText.textContent = "✅ ну вот, совсем другое дело 😎";
+
+            partyPhotoFrame.classList.remove("repair-flash");
+            void partyPhotoFrame.offsetWidth;
+            partyPhotoFrame.classList.add("repair-flash");
+            repairTimers.push(
+              setTimeout(function () {
+                partyPhotoFrame.classList.remove("repair-flash");
+              }, 520)
+            );
+          }, lastLineAt + pauseBeforeOk);
+
+          queue(function () {
+            repairOverlay.classList.remove("is-open");
+            repairOverlay.setAttribute("aria-hidden", "true");
+            repairOverlay.innerHTML = "";
+            startCatchSelfGame();
+          }, lastLineAt + pauseBeforeOk + 1000);
+        }
+
+        fixPantsBtn.addEventListener("click", function () {
+          if (fixPantsBtn.disabled) return;
+          fixPantsBtn.disabled = true;
+          beep(440, 0.05);
+          runPantsRepair();
+        });
+
+        function openFinalParty() {
+          beep(523, 0.1);
+          hideScreen(S7);
+          document.body.classList.add("mode-party");
+
+          partyTitle.textContent = "🎉 " + userName + ", ты прошла проверку";
+          partyCaption.textContent =
+            "Ульяна была бы рада таким штанам, но она уже зашила.";
+
+          resetPantsRepairState();
+
+          partyTitle.classList.remove("is-revealed");
+          partyCaption.classList.remove("is-revealed");
+
+          showScreen(S4);
+          partyConfetti();
+          vibrate([30, 40, 30]);
+
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              partyTitle.classList.add("is-revealed");
+              partyCaption.classList.add("is-revealed");
+            });
+          });
+        }
+
+        function partyConfetti(zIndex) {
+          var list = ["🎉", "✨", "🎊", "😂", "🦄", "💀", "🔓", "🍕"];
+          var n = 30;
+          var zi = zIndex != null ? zIndex : 65;
+          for (var i = 0; i < n; i++) {
+            var el = document.createElement("div");
+            el.className = "confetti-emoji";
+            el.textContent = list[Math.floor(Math.random() * list.length)];
+            el.style.left = Math.random() * 100 + "vw";
+            el.style.top = "-20px";
+            el.style.zIndex = String(zi);
+            el.style.setProperty("--dx", Math.random() * 80 - 40 + "px");
+            el.style.animationDelay = Math.random() * 0.3 + "s";
+            document.body.appendChild(el);
+            setTimeout(function (node) {
+              node.remove();
+            }, 1200 + i * 10, el);
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
